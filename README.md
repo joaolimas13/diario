@@ -39,6 +39,28 @@ Edite o `mensagens.json` da pasta do tema. O formato é:
 Depois de editar: `git add . && git commit -m "Adiciona mensagens" && git push`.
 O GitHub Pages atualiza em 1 a 2 minutos.
 
+## Áudio das mensagens (voz do Gemini)
+
+Cada mensagem religiosa pode ter um campo `"audio"` com o link de um MP3. A aba
+https://www.caricartoon3d.com.br/palavra toca esse arquivo no botão "Ouvir a mensagem";
+sem o campo, ela usa a voz do próprio celular.
+
+Os MP3 ficam em `religioso/audio/001.mp3`, `002.mp3`… (o número é a posição da mensagem no JSON)
+e são gerados com o Gemini 3.8 Flash TTS, voz **Algieba**:
+
+```
+python ferramentas/gerar_audios.py religioso              # gera só os que faltam e grava o "audio" no JSON
+python ferramentas/gerar_audios.py religioso --refazer    # refaz todos (ex.: trocou textos ou voz)
+python ferramentas/gerar_audios.py religioso --amostra Algieba,Sulafat   # amostras em ferramentas/amostras/
+```
+
+- A chave vem de `GEMINI_API_KEY` ou do `gaia/backend/.env`. Nunca coloque a chave neste repositório (ele é público).
+- Precisa do ffmpeg instalado.
+- **Se mudar o texto de uma mensagem que já tem áudio**, apague o MP3 dela (ou use `--refazer`).
+  Se inserir uma mensagem no meio da lista, os números mudam: rode com `--refazer`.
+- Custo: cerca de US$ 0,00225 a cada 10 s de áudio (preço de dez/2026; dobra em 2027). O ano inteiro sai em torno de US$ 1 a 2.
+- Depois de gerar, ouça alguns. Se o Gemini estiver sobrecarregado, o script tenta de novo sozinho.
+
 ## Como testar localmente
 
 O `fetch` do JSON não funciona abrindo o arquivo direto (`file://`), então use um servidor local na pasta do repositório:
