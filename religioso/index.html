@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181c" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<title>Palavra do dia</title>
+<style>
+  :root {
+    --fundo: #f7f4ee;
+    --cartao: #ffffff;
+    --texto: #1c1c1e;
+    --suave: #5a5a60;
+    --linha: #e2ddd3;
+    --destaque: #7a4b1e;
+    --botao-texto: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #16181c;
+      --cartao: #1f2228;
+      --texto: #f2f2f4;
+      --suave: #b4b6bd;
+      --linha: #33373f;
+      --destaque: #e0b072;
+      --botao-texto: #16181c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+  }
+  main { width: 100%; max-width: 38rem; margin: auto 0; }
+  header { margin-bottom: 1.25rem; }
+  h1 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--destaque);
+  }
+  #data { margin: 0.25rem 0 0; color: var(--suave); font-size: 1rem; }
+  article {
+    background: var(--cartao);
+    border: 1px solid var(--linha);
+    border-radius: 1rem;
+    padding: 1.75rem 1.5rem;
+  }
+  #texto {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.4rem, 5.5vw, 1.9rem);
+    line-height: 1.45;
+  }
+  #fonte {
+    margin: 1.25rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--linha);
+    color: var(--suave);
+    font-size: 1rem;
+  }
+  #fonte:empty { display: none; }
+  #compartilhar {
+    margin-top: 1.5rem;
+    width: 100%;
+    min-height: 3.25rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: var(--destaque);
+    color: var(--botao-texto);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #compartilhar:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
+  #compartilhar[hidden] { display: none; }
+  #aviso { margin: 1rem 0 0; color: var(--suave); font-size: 0.9rem; text-align: center; }
+  #aviso:empty { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="titulo">Palavra do dia</h1>
+    <p id="data"></p>
+  </header>
+  <article aria-live="polite">
+    <p id="texto">Carregando…</p>
+    <p id="fonte"></p>
+  </article>
+  <button id="compartilhar" type="button" hidden>Compartilhar</button>
+  <p id="aviso"></p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var FUSO = "America/Sao_Paulo";
+  var titulo = document.getElementById("titulo").textContent;
+  var elData = document.getElementById("data");
+  var elTexto = document.getElementById("texto");
+  var elFonte = document.getElementById("fonte");
+  var elAviso = document.getElementById("aviso");
+  var botao = document.getElementById("compartilhar");
+
+  // Data de hoje (ano, mês, dia) no fuso de São Paulo.
+  function hojeEmSaoPaulo() {
+    var partes = new Intl.DateTimeFormat("en-CA", {
+      timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    var d = {};
+    partes.forEach(function (p) { d[p.type] = p.value; });
+    return { a: +d.year, m: +d.month, d: +d.day };
+  }
+
+  // Lê ?data=AAAA-MM-DD (para testes). Retorna null se ausente ou inválida.
+  function dataDaUrl() {
+    var v = new URLSearchParams(location.search).get("data");
+    if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+    var a = +v.slice(0, 4), m = +v.slice(5, 7), d = +v.slice(8, 10);
+    var t = new Date(Date.UTC(a, m - 1, d));
+    if (t.getUTCFullYear() !== a || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+    return { a: a, m: m, d: d };
+  }
+
+  // Dia do ano, começando em 0 (1º de janeiro = 0).
+  function diaDoAno(x) {
+    return Math.round((Date.UTC(x.a, x.m - 1, x.d) - Date.UTC(x.a, 0, 1)) / 86400000);
+  }
+
+  function porExtenso(x) {
+    var s = new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric"
+    }).format(new Date(Date.UTC(x.a, x.m - 1, x.d)));
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  var teste = dataDaUrl();
+  var dia = teste || hojeEmSaoPaulo();
+  elData.textContent = porExtenso(dia);
+  if (teste) elAviso.textContent = "Modo de teste: mostrando a mensagem de outra data.";
+
+  fetch("mensagens.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = (dados && dados.mensagens) || [];
+      if (!lista.length) throw new Error("vazio");
+      var msg = lista[diaDoAno(dia) % lista.length];
+      elTexto.textContent = msg.texto;
+      elFonte.textContent = msg.fonte || "";
+
+      if (navigator.share) {
+        botao.hidden = false;
+        botao.addEventListener("click", function () {
+          navigator.share({
+            title: titulo,
+            text: msg.texto + (msg.fonte ? "\n— " + msg.fonte : ""),
+            url: location.origin + location.pathname
+          }).catch(function () { /* cancelado pelo usuário */ });
+        });
+      }
+    })
+    .catch(function () {
+      elTexto.textContent = "Não foi possível carregar a mensagem de hoje. Verifique a internet e tente de novo.";
+    });
+})();
+</script>
+</body>
+</html>
